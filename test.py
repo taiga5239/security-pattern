@@ -4,8 +4,8 @@ import urllib.request
 import urllib.error
 
 # Проверка портов: сначала NodePort (Kubernetes), затем локальные
-GATEWAY_URLS = ["http://localhost:30080/api/v1/query", "http://localhost:8000/api/v1/query"]
-AUTH_URLS = ["http://localhost:30082/login", "http://localhost:8002/login"]
+GATEWAY_URLS = ["http://localhost:8000/api/v1/query", "http://localhost:30080/api/v1/query"]
+AUTH_URLS    = ["http://localhost:8002/login",        "http://localhost:30082/login"]
 
 def make_request(url, method="GET", headers=None, body=None):
     if headers is None:
