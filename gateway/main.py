@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Header, Depends
+from fastapi import FastAPI, HTTPException, Header
 import httpx
 import jwt
 from pydantic import BaseModel
@@ -20,16 +20,20 @@ class QuerySchema(BaseModel):
     operation: str = "read"
 
 
-def auth_context(authorization: Optional[str] = Header(None)) -> dict:
+def decode_token(authorization: Optional[str]) -> tuple[dict | None, str | None]:
+    """
+    Возвращает (claims, None) при успехе или (None, причина) при ошибке.
+    НЕ бросает исключение — чтобы handle_request мог залогировать попытку.
+    """
     if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Отсутствует заголовок Authorization: Bearer <JWT>")
+        return None, "Отсутствует заголовок Authorization: Bearer <JWT>"
     token = authorization.split(" ")[1]
     try:
-        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGO])
+        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGO]), None
     except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Срок действия токена истек")
+        return None, "Срок действия токена истек"
     except jwt.PyJWTError:
-        raise HTTPException(status_code=401, detail="Неверная криптографическая подпись токена")
+        return None, "Неверная криптографическая подпись токена"
 
 
 async def emit_audit(payload: dict) -> None:
@@ -37,11 +41,27 @@ async def emit_audit(payload: dict) -> None:
         async with httpx.AsyncClient(timeout=2.0) as client:
             await client.post(AUDIT_URL, json=payload)
     except httpx.RequestError:
-        pass  # недоступность аудита не должна приводить к отказу в обслуживании
+        pass
 
 
 @app.post("/api/v1/query")
-async def handle_request(query: QuerySchema, user: dict = Depends(auth_context)):
+async def handle_request(
+    query: QuerySchema,
+    authorization: Optional[str] = Header(None),
+):
+    # 1. Аутентификация: теперь внутри функции, чтобы можно было журналировать
+    user, auth_error = decode_token(authorization)
+    if auth_error:
+        await emit_audit({
+            "service": "api-gateway",
+            "subject": None,
+            "resource": query.table_path,
+            "verdict": "Deny",
+            "reason": f"auth_failed: {auth_error}"
+        })
+        raise HTTPException(status_code=401, detail=auth_error)
+
+    # 2. Формирование запроса в PDP
     authz_request = {
         "subject": {
             "user_id": user.get("sub"),
@@ -53,15 +73,23 @@ async def handle_request(query: QuerySchema, user: dict = Depends(auth_context))
         "resource": {"table_path": query.table_path},
         "action": query.operation
     }
-    # 1. Запрос вердикта в PDP
+
+    # 3. Запрос вердикта в PDP
     async with httpx.AsyncClient() as client:
         try:
             resp = await client.post(PDP_URL, json=authz_request, timeout=3.0)
             decision = resp.json()
         except httpx.RequestError:
+            await emit_audit({
+                "service": "api-gateway",
+                "subject": user.get("sub"),
+                "resource": query.table_path,
+                "verdict": "Deny",
+                "reason": "pdp_unavailable"
+            })
             raise HTTPException(status_code=503, detail="Служба безопасности PDP недоступна")
 
-    # 2. Метрика и регистрация решения в подсистеме аудита (R6)
+    # 4. Метрика и регистрация решения в подсистеме аудита (R6)
     verdict = decision.get("verdict", "Deny")
     DECISIONS.labels(verdict=verdict).inc()
     await emit_audit({
@@ -72,14 +100,14 @@ async def handle_request(query: QuerySchema, user: dict = Depends(auth_context))
         "reason": decision.get("reason")
     })
 
-    # 3. Исполнение вердикта (Enforcement): блокировка УБИ.097
+    # 5. Исполнение вердикта (Enforcement): блокировка УБИ.097
     if verdict != "Permit":
         raise HTTPException(
             status_code=403,
             detail=f"Доступ заблокирован паттерном безопасности: {decision.get('reason')}"
         )
 
-    # 4. Легитимное чтение данных из YTsaurus HTTP Proxy
+    # 6. Легитимное чтение данных из YTsaurus HTTP Proxy
     async with httpx.AsyncClient() as client:
         yt_resp = await client.get(YTSAURUS_URL, params={"path": query.table_path})
     return {
