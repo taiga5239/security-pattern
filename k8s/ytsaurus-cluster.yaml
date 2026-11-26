@@ -1,4 +1,4 @@
-apiVersion: apps/v1
+﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ytsaurus-cluster
@@ -20,6 +20,7 @@ spec:
       containers:
         - name: ytsaurus
           image: security-pattern-ytsaurus-cluster:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8003
           env:

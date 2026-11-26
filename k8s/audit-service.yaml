@@ -1,4 +1,4 @@
-apiVersion: apps/v1
+﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: audit-service
@@ -17,10 +17,11 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         runAsGroup: 10001
-        fsGroup: 10001          # emptyDir /data доступен на запись пользователю 10001
+        fsGroup: 10001          
       containers:
         - name: audit
           image: security-pattern-audit-service:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8005
           env:
@@ -51,4 +52,5 @@ spec:
   ports:
     - port: 8005
       targetPort: 8005
-  type: ClusterIP
+      nodePort: 30085
+  type: NodePort

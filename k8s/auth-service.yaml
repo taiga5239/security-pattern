@@ -1,4 +1,4 @@
-apiVersion: apps/v1
+﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: auth-service
@@ -20,6 +20,7 @@ spec:
       containers:
         - name: auth
           image: security-pattern-auth-service:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8002
           env:
@@ -42,5 +43,5 @@ spec:
   ports:
     - port: 8002
       targetPort: 8002
-      nodePort: 30082           
+      nodePort: 30082
   type: NodePort

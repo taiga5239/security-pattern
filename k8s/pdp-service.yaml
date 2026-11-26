@@ -1,4 +1,4 @@
-apiVersion: apps/v1
+﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: pdp-service
@@ -20,6 +20,7 @@ spec:
       containers:
         - name: pdp
           image: security-pattern-pdp-service:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8001
           env:

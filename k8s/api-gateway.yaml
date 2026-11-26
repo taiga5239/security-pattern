@@ -1,4 +1,4 @@
-apiVersion: apps/v1
+﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: api-gateway
@@ -20,6 +20,7 @@ spec:
       containers:
         - name: gateway
           image: security-pattern-api-gateway:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
           env:

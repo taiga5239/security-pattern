@@ -1,4 +1,4 @@
-apiVersion: networking.k8s.io/v1
+﻿apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-ingress
@@ -7,7 +7,7 @@ spec:
   podSelector: {}
   policyTypes: [Ingress]
 ---
-# Точки входа для внешних клиентов (NodePort, port-forward)
+# РўРѕС‡РєРё РІС…РѕРґР° РґР»СЏ РІРЅРµС€РЅРёС… РєР»РёРµРЅС‚РѕРІ (NodePort, port-forward)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -23,7 +23,7 @@ spec:
   ingress:
     - {}
 ---
-# PDP принимает запросы только от шлюза (PEP)
+# PDP РїСЂРёРЅРёРјР°РµС‚ Р·Р°РїСЂРѕСЃС‹ С‚РѕР»СЊРєРѕ РѕС‚ С€Р»СЋР·Р° (PEP)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -42,7 +42,7 @@ spec:
       ports:
         - port: 8001
 ---
-# PAP доступен только контроллеру PDP
+# PAP РґРѕСЃС‚СѓРїРµРЅ С‚РѕР»СЊРєРѕ РєРѕРЅС‚СЂРѕР»Р»РµСЂСѓ PDP
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -61,7 +61,7 @@ spec:
       ports:
         - port: 8004
 ---
-# Хранилище: чтение данных только от шлюза, служебный запрос ACL к мастеру Cypress только от PDP
+# РҐСЂР°РЅРёР»РёС‰Рµ: С‡С‚РµРЅРёРµ РґР°РЅРЅС‹С… С‚РѕР»СЊРєРѕ РѕС‚ С€Р»СЋР·Р°, СЃР»СѓР¶РµР±РЅС‹Р№ Р·Р°РїСЂРѕСЃ ACL Рє РјР°СЃС‚РµСЂСѓ Cypress С‚РѕР»СЊРєРѕ РѕС‚ PDP
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -83,7 +83,7 @@ spec:
       ports:
         - port: 8003
 ---
-# Аудит принимает события только от сервисов паттерна
+# РђСѓРґРёС‚ РїСЂРёРЅРёРјР°РµС‚ СЃРѕР±С‹С‚РёСЏ С‚РѕР»СЊРєРѕ РѕС‚ СЃРµСЂРІРёСЃРѕРІ РїР°С‚С‚РµСЂРЅР°
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -108,7 +108,7 @@ spec:
       ports:
         - port: 8005
 ---
-# Сбор метрик: Prometheus опрашивает только PDP и audit
+# РЎР±РѕСЂ РјРµС‚СЂРёРє: Prometheus РѕРїСЂР°С€РёРІР°РµС‚ С‚РѕР»СЊРєРѕ PDP Рё audit
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -130,7 +130,7 @@ spec:
         - port: 8001
         - port: 8005
 ---
-# Grafana обращается только к Prometheus
+# Grafana РѕР±СЂР°С‰Р°РµС‚СЃСЏ С‚РѕР»СЊРєРѕ Рє Prometheus
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

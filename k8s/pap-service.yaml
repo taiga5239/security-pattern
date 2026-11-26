@@ -1,4 +1,4 @@
-apiVersion: apps/v1
+﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: pap-service
@@ -20,6 +20,7 @@ spec:
       containers:
         - name: pap
           image: security-pattern-pap-service:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8004
           env:
